@@ -179,17 +179,15 @@
     return out;
   }
   const budgetFirst = budget => ((budget && budget.versions) || []).reduce((a, v) => (!a || v.from < a ? v.from : a), '');
-  /* v1.73: sobresueldo. Cada importe puede llevar su sueldo de referencia (salaryCents): si un mes los ingresos de las
-     categorías elegidas (budget.incCats; sin elegir = Nómina y Extra) pasan de ese sueldo, lo de más se suma al presupuesto
-     de ese mes. Con budget.incDown, cobrar menos también lo resta (sin bajar de 0). */
-  const BUD_INC_DEFAULT = ['salary', 'extra'];
-  const budgetIncCats = budget => (budget && Array.isArray(budget.incCats) && budget.incCats.length ? budget.incCats : BUD_INC_DEFAULT);
+  /* v1.73: sobresueldo. Cada importe puede llevar su sueldo de referencia (salaryCents): si un mes todos los ingresos
+     (menos los traspasos entre tus cuentas) pasan de ese sueldo, lo de más se suma al presupuesto de ese mes.
+     Cobrar menos no lo baja (decisión de Izan, 2026-12-03). */
   // Fila por mes desde fromYm hasta toYm: presupuesto (base + sobresueldo), gastado, diferencia (+ sobra, − te pasas) y acumulada
   function budgetRows(budget, entries, fromYm, toYm) {
-    const cats = new Set((budget && budget.catIds) || []), inc = new Set(budgetIncCats(budget)), spent = new Map(), earned = new Map(), rows = [];
+    const cats = new Set((budget && budget.catIds) || []), spent = new Map(), earned = new Map(), rows = [];
     for (const e of entries || []) {
       const k = ymOf(e.date); if (k < fromYm || k > toYm) continue;
-      if (e.type === 'income') { if (inc.has(e.categoryId || 'other')) earned.set(k, (earned.get(k) || 0) + (e.amountCents || 0)); continue; }
+      if (e.type === 'income') { if (!e.xfer) earned.set(k, (earned.get(k) || 0) + (e.amountCents || 0)); continue; }
       if (e.type !== 'expense' || (cats.size && !cats.has(e.categoryId || 'other'))) continue;
       spent.set(k, (spent.get(k) || 0) + (e.amountCents || 0));
     }
@@ -198,11 +196,11 @@
       const v = budgetVerAt(budget, ym); if (!v) continue;
       const base = Math.max(0, Math.round(v.amountCents || 0)), sal = Math.max(0, Math.round(v.salaryCents || 0)), income = earned.get(ym) || 0;
       let extra = 0;
-      if (sal) { extra = income - sal; if (extra < 0 && !budget.incDown) extra = 0; if (base + extra < 0) extra = -base; }
+      if (sal) extra = Math.max(0, income - sal);
       const b = base + extra, sp = spent.get(ym) || 0, diff = b - sp; acc += diff;
       rows.push({ ym, base, extra, salary: sal, income, budget: b, spent: sp, diff, acc });
     }
     return rows;
   }
-  return { MASK, DEFAULT_CATEGORIES, TYPES, kindKey, METHODS, REPEATS, parseCents, signed, netLinked, linkInfo, totals, byDay, inMonth, monthGrid, daysIn, occurrences, recEntryId, mask, inRange, span, byCategory, series, ymOf, nextYm, budgetAt, budgetVerAt, budgetFirst, budgetIncCats, BUD_INC_DEFAULT, budgetRows };
+  return { MASK, DEFAULT_CATEGORIES, TYPES, kindKey, METHODS, REPEATS, parseCents, signed, netLinked, linkInfo, totals, byDay, inMonth, monthGrid, daysIn, occurrences, recEntryId, mask, inRange, span, byCategory, series, ymOf, nextYm, budgetAt, budgetVerAt, budgetFirst, budgetRows };
 });

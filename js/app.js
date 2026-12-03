@@ -12821,14 +12821,12 @@
     const nowYm = todayKey().slice(0, 7), isNew = !b;
     const f = b ? JSON.parse(JSON.stringify(b)) : { id: global ? BUD_GLOBAL : uid(), name: '', catIds: [], versions: [{ from: nowYm, amountCents: 0 }] };
     if (isNew && global && LV.budgets.some(x => x.id === BUD_GLOBAL)) { const g = LV.budgets.find(x => x.id === BUD_GLOBAL); return openBudgetEditor(g, true, done); }
-    const incSel = LED.budgetIncCats(f); // v1.73: ingresos que cuentan para el sobresueldo (por defecto Nómina y Extra)
     const vRow = v => `<div class="calc-change-row bud-ver" data-bv><label class="field"><span>${esc(t('budVerFrom'))}</span><input class="input" type="month" data-bv-from value="${esc(v.from || nowYm)}"></label><label class="field"><span>${esc(t('budVerAmount'))}</span><input class="input" inputmode="decimal" data-bv-amount value="${v.amountCents ? esc(fmtPctIn(v.amountCents / 100)) : ''}" placeholder="800"></label><label class="field"><span>${esc(t('budVerSalary'))}</span><input class="input" inputmode="decimal" data-bv-salary value="${v.salaryCents ? esc(fmtPctIn(v.salaryCents / 100)) : ''}" placeholder="${esc(t('budVerSalaryPh'))}"></label><button type="button" class="icon-btn sm calc-del" data-bv-del aria-label="${esc(t('budVerDel'))}" title="${esc(t('budVerDel'))}">${ico('x')}</button></div>`;
     openModal({
       title: `${ico('budget')} ${esc(t(isNew ? (global ? 'budCreate' : 'budNewCats') : 'budEdit'))}`, cls: 'calc-sheet',
       body: `<div class="stack" style="gap:16px">${global ? `<p class="muted small" style="margin:0">${esc(t('budGlobalHint'))}</p>` : `<label class="field"><span>${esc(t('budNameLbl'))}</span><input class="input" id="bud-name" maxlength="40" value="${esc(f.name)}" placeholder="${esc(t('budNamePh'))}"></label>
         <div class="field"><span>${esc(t('budCatsLbl'))}</span><div class="row wrap" style="gap:8px">${LV.cats.filter(c => (c.type === 'expense' || c.type === 'both') && (!c.archived || f.catIds.includes(c.id))).map(c => `<label class="check-chip tgl"><input type="checkbox" data-bud-cat="${esc(c.id)}" ${f.catIds.includes(c.id) ? 'checked' : ''}><span>${esc(c.icon || '')} ${esc(catName(c))}</span></label>`).join('')}</div></div>`}
-        <div class="calc-changes"><p class="calc-fine">${esc(t('budVersHint'))}</p><div class="calc-change-rows" id="bud-vers">${f.versions.map(vRow).join('')}</div></div>
-        <div class="field"><span>${esc(t('budIncLbl'))}</span><div class="muted small">${esc(t('budIncHint'))}</div><div class="row wrap" style="gap:8px;margin-top:6px">${LV.cats.filter(c => (c.type === 'income' || c.type === 'both') && (!c.archived || incSel.includes(c.id))).map(c => `<label class="check-chip tgl"><input type="checkbox" data-bud-inc="${esc(c.id)}" ${incSel.includes(c.id) ? 'checked' : ''}><span>${esc(c.icon || '')} ${esc(catName(c))}</span></label>`).join('')}</div></div></div>`,
+        <div class="calc-changes"><p class="calc-fine">${esc(t('budVersHint'))}</p><div class="calc-change-rows" id="bud-vers">${f.versions.map(vRow).join('')}</div></div></div>`,
       foot: `<button type="button" class="calc-plus" data-bv-add aria-label="${esc(t('budVerAdd'))}" title="${esc(t('budVerAdd'))}">${ico('plus')}</button>${isNew ? '' : `<button class="btn calc-danger" data-bud-del>${ico('trash')} ${esc(t('calcDelete'))}</button>`}<button class="btn calc-blue" data-bud-save>${esc(t('calcSave'))}</button>`,
       onClick: async (e, close, w) => {
         if (e.target.closest('[data-bv-add]')) { $('#bud-vers', w).insertAdjacentHTML('beforeend', vRow({ from: nowYm })); $('[data-bv]:last-child [data-bv-amount]', w).focus(); return; }
@@ -12849,9 +12847,6 @@
           if (!f.catIds.length) { toast(t('budNeedCat')); return; }
         }
         f.versions = versions.sort((a, b) => a.from < b.from ? -1 : 1);
-        const inc = $$('[data-bud-inc]', w).filter(x => x.checked).map(x => x.dataset.budInc);
-        if (f.versions.some(v => v.salaryCents) && !inc.length) { toast(t('budIncNeed')); return; }
-        f.incCats = inc.length ? inc : null;
         if (f.id !== BUD_GLOBAL && !gate('budgetCats')) return;
         const i = LV.budgets.findIndex(x => x.id === f.id); if (i >= 0) LV.budgets[i] = f; else LV.budgets.push(f);
         budUi().sel = f.id; ledgerSave(); close(); done && done(); toast(t('budSaved')); sfx('money');

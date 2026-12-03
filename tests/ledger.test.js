@@ -138,15 +138,13 @@ test('v1.73: el sobresueldo sube el presupuesto de ese mes y lo no gastado queda
   const e = (date, c, type = 'expense', categoryId = 'food') => ({ date, amountCents: c, type, categoryId });
   const entries = [e('2026-10-28', 220000, 'income', 'salary'), e('2026-10-05', 60000), e('2026-11-28', 160000, 'income', 'salary'), e('2026-11-02', 50000, 'income', 'gift'), e('2026-11-05', 30000)];
   const rows = L.budgetRows(b, entries, '2026-10', '2026-11');
-  // 500 + (2.200 − 1.800) = 900; el regalo no cuenta y cobrar menos no lo baja
+  // 500 + (2.200 − 1.800) = 900; en noviembre 1.600 + 500 de regalo = 2.100 → +300; cobrar menos no lo baja
   assert.deepEqual(rows.map(r => [r.ym, r.base, r.extra, r.budget, r.spent, r.diff, r.acc]), [
     ['2026-10', 50000, 40000, 90000, 60000, 30000, 30000],
-    ['2026-11', 50000, 0, 50000, 30000, 20000, 50000]
+    ['2026-11', 50000, 30000, 80000, 30000, 50000, 80000]
   ]);
-  // Con incDown, cobrar menos lo resta (sin bajar de 0); con incCats eliges qué ingresos cuentan
-  assert.deepEqual(L.budgetRows({ ...b, incDown: true }, entries, '2026-11', '2026-11').map(r => r.budget), [30000]);
-  assert.deepEqual(L.budgetRows({ ...b, incDown: true, versions: [{ from: '2026-11', amountCents: 10000, salaryCents: 180000 }] }, entries, '2026-11', '2026-11').map(r => r.budget), [0]);
-  assert.deepEqual(L.budgetRows({ ...b, incCats: ['salary', 'gift'] }, entries, '2026-11', '2026-11').map(r => r.extra), [30000]);
+  const low = [e('2026-12-01', 150000, 'income', 'salary'), { ...e('2026-12-02', 90000, 'income', 'other'), xfer: 'x1' }];
+  assert.deepEqual(L.budgetRows(b, low, '2026-12', '2026-12').map(r => [r.income, r.extra, r.budget]), [[150000, 0, 50000]]);
   // Sin sueldo de referencia, como antes
   assert.deepEqual(L.budgetRows({ versions: [{ from: '2026-10', amountCents: 50000 }] }, entries, '2026-10', '2026-10').map(r => r.budget), [50000]);
 });
