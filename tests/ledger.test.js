@@ -133,7 +133,7 @@ test('v1.23.4: movimientos vinculados cuentan solo la diferencia', () => {
   const plain = all.slice(3, 4); assert.equal(L.netLinked(plain), plain);
 });
 
-test('v1.73: el sobresueldo sube el presupuesto de ese mes y lo no gastado queda en la diferencia', () => {
+test('v1.74: el sobresueldo sube el presupuesto de ese mes y lo no gastado queda en la diferencia', () => {
   const b = { id: 'g', catIds: [], versions: [{ from: '2026-10', amountCents: 50000, salaryCents: 180000 }] };
   const e = (date, c, type = 'expense', categoryId = 'food') => ({ date, amountCents: c, type, categoryId });
   const entries = [e('2026-10-28', 220000, 'income', 'salary'), e('2026-10-05', 60000), e('2026-11-28', 160000, 'income', 'salary'), e('2026-11-02', 50000, 'income', 'gift'), e('2026-11-05', 30000)];

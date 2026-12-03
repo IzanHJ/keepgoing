@@ -5,7 +5,7 @@
 (() => {
   'use strict';
 
-  const VERSION = '1.73.0';
+  const VERSION = '1.74.0';
   const STORE_KEY = 'keepgoing.v1';
 
   /* ---------- utilidades ---------- */
@@ -3278,9 +3278,11 @@
   function gyRoutineEditor(r0) {
     const f = r0 ? JSON.parse(JSON.stringify(r0)) : { id: uid(), name: '', ex: [], days: [] };
     f.days = f.days || [];
+    const dk = `gyrt:${r0 ? r0.id : 'new'}`, dr = draftFor(dk); if (dr && dr.d) Object.assign(f, dr.d);
     const dow = tfDow();
     const rows = () => f.ex.map((x, i) => { const e = gyEx(x.eid), kind = e ? e.kind : 'w'; return `<div class="gy-rx"><b class="grow">${esc(gyName(x.eid))}</b><input class="input gy-num" inputmode="numeric" data-rx="${i}:sets" value="${x.sets}" aria-label="${esc(t('gySets'))}"><span>×</span><input class="input gy-num" inputmode="numeric" data-rx="${i}:reps" value="${x.reps}" aria-label="${esc(kind === 'h' ? t('gySec') : kind === 'c' ? t('gyMin') : t('gyReps'))}"><span class="muted small">${esc(kind === 'h' ? 's' : kind === 'c' ? 'min' : '')}</span><button class="icon-btn sm" data-rx-up="${i}" aria-label="${esc(t('moveUp'))}">${ico('up')}</button><button class="icon-btn sm" data-rx-del="${i}" aria-label="${esc(t('delete'))}">${ico('x')}</button></div>`; }).join('') || `<p class="muted small">${esc(t('gyRoutineNoEx'))}</p>`;
     openModal({
+      draft: { key: dk, rec: dr, open: ['gyrt', r0 ? r0.id : null], label: () => drLbl('gyrt', f.name), get: () => f, reopen: () => gyRoutineEditor(r0) },
       title: esc(r0 ? t('gyEditRoutine') : t('gyNewRoutine')),
       body: `<label class="field"><span>${esc(t('gyName'))}</span><input class="input" data-f="name" maxlength="60" value="${esc(f.name)}" placeholder="${esc(t('gyRoutinePh'))}"></label>
         <div class="field"><span>${esc(t('gyRoutineDays'))}</span><div class="gy-groups">${dow.map((d, i) => `<button type="button" class="chip sm ${f.days.includes(i) ? 'on' : ''}" data-day="${i}">${esc(d)}</button>`).join('')}</div></div>
@@ -4319,7 +4321,9 @@
   function tfGapNote(k, i, pre, after) {
     if (i >= 0 && tfGaps(k)[i] && tfTpl(tfGaps(k)[i].tp)) return tfTplNote(k, i, null, null, after);
     const cur = i >= 0 ? tfGaps(k)[i] : null, g = cur ? { ...cur } : { a: '', b: '', t: '', ...(pre || {}) };
+    const dk = `gap:${k}:${i >= 0 ? i : 'new'}`;
     openModal({
+      draft: { key: dk, rec: draftFor(dk), open: ['gap', k, i, pre || null], label: () => drLbl('gap', (x => x.length > 30 ? x.slice(0, 29).trim() + '…' : x)(drVal('tfg-t').trim()), k), reopen: () => tfGapNote(k, i, pre, after) },
       title: `${ico('doc')} ${esc(t(cur ? 'tfGapEdit' : 'tfGapNew'))}`, cls: 'tf-sheet',
       body: `<div class="stack" style="gap:12px"><p class="muted small" style="margin:0">${esc(tfLong(k))}</p><div class="tf-form">${tfField(t('tfStart'), `<input class="input" type="time" id="tfg-a" value="${esc(g.a)}">`)}${tfField(t('tfEnd'), `<input class="input" type="time" id="tfg-b" value="${esc(g.b)}">`)}</div>
         <textarea class="input" id="tfg-t" rows="3" placeholder="${esc(t('tfGapPh'))}">${esc(g.t)}</textarea></div>`,
@@ -4382,6 +4386,9 @@
     // v1.57: la nota de un entrenamiento (pre.wid) va a la hora del entrenamiento
     const st = { allDay: cur ? !cur.a : !(pre && (pre.wid || pre.timed) && pre.a), a: (cur && cur.a) || (pre && pre.a) || '', b: (cur && cur.b) || (pre && pre.b) || '', x: (cur && cur.x) || (pre && pre.x) || '' }; // v1.62: también una propuesta
     let wref;
+    // v1.73: borrador de esta nota (respuestas, horas y comentario)
+    const dk = `ntp:${k}:${cur ? i : 'new:' + p.id + ':' + ((pre && (pre.sid || pre.wid)) || '')}`, dr = draftFor(dk);
+    if (dr && dr.d) { Object.keys(v).forEach(x => delete v[x]); Object.assign(v, dr.d.v || {}); Object.assign(st, dr.d.st || {}); }
     const fieldHtml = f => {
       const val = v[f.id], id = `ntf-${esc(f.id)}`;
       // v1.43: con una Lista propia unida, se eligen sus elementos (los más nuevos primero); si no, lo último que pusiste
@@ -4431,6 +4438,7 @@
       $$('[data-ntf]', w).forEach(el => { const id = el.dataset.ntf; if (el.type === 'checkbox') { if (el.checked) v[id] = true; else delete v[id]; } else if (el.value.trim() === '') delete v[id]; else v[id] = el.value; });
     };
     openModal({
+      draft: { key: dk, rec: dr, open: ['ntp', k, i, cur ? null : p.id, pre || null], label: () => drLbl('ntp', p.name, k), get: () => { if (wref && $('#ntb', wref)) read(); return { v, st }; }, reopen: () => tfTplNote(k, i, tpId, pre, after) },
       title: `${ico(p.icon)} ${esc(p.name)}`, cls: 'tf-sheet', body: '<div id="ntb"></div>',
       foot: `${cur ? `<button class="btn danger" data-ntg="del">${ico('trash')} ${esc(t('delete'))}</button><button class="btn" data-ntg="copy">${ico('copy')} ${esc(t('cpCopy'))}</button>` : ''}${pre && pre.wid ? '' : tfNextBtn('data-ntg="next"')}<button class="btn primary" data-ntg="save">${ico('check')} ${esc(t('save'))}</button>`,
       onMount: w => {
@@ -4596,6 +4604,7 @@
     /* v1.67: sub-listas. Tocar un elemento abre su sub-lista (path = el camino: [Matemáticas, Álgebra…]); se añaden y quitan
        elementos igual que en la lista, y se puede bajar otro nivel. «Ver notas» abre dónde sale ese elemento. */
     let wref, path = [];
+    const dk = `list:${l0 ? l0.id : 'new'}`, dr = draftFor(dk); if (dr && dr.d) Object.assign(f, dr.d);
     const kids = x => f.sub[NT.keyOf(x)] || [];
     const subBox = () => {
       if (!path.length) return ''; const cur = path[path.length - 1], l = kids(cur);
@@ -4619,6 +4628,7 @@
     const read = () => { f.name = $('#nle-name', wref).value; };
     const add = () => { const el = $('#nle-add', wref), x = el.value.trim().slice(0, NT.LIM.text); if (!x) return; read(); if (!f.items.some(y => NT.keyOf(y) === NT.keyOf(x)) && f.items.length < NT.LIM.items) f.items.push(x); draw(); setTimeout(() => $('#nle-add', wref)?.focus(), 20); };
     openModal({
+      draft: { key: dk, rec: dr, open: ['list', l0 ? l0.id : null], label: () => drLbl('list', f.name), get: () => { if (wref && $('#nle-name', wref)) read(); return f; }, reopen: () => tfEditList(l0, after) },
       title: `${ico('users')} ${esc(t(l0 ? 'nlEdit' : 'nlNew'))}`, cls: 'tf-sheet', body: '<div id="nle"></div>',
       foot: `${l0 ? `<button class="btn danger" data-nle="del">${ico('trash')} ${esc(t('delete'))}</button>` : ''}<button class="btn primary" data-nle="save">${ico('check')} ${esc(t('save'))}</button>`,
       onMount: w => { wref = w; draw(); w.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.id === 'nle-add') { e.preventDefault(); add(); } if (e.key === 'Enter' && e.target.id === 'nle-sadd') { e.preventDefault(); sadd(); } }); },
@@ -4757,6 +4767,7 @@
     if (!p0 && tfTpls().length >= NT.LIM.tpls) { toast(t('ntMax')); return; }
     const f = p0 ? JSON.parse(JSON.stringify(p0)) : { id: 'tp' + uid().replace(/[^A-Za-z0-9]/g, '').slice(0, 12), name: '', icon: 'doc', color: HABIT_COLORS[1], fields: [{ id: 'f' + Date.now().toString(36), label: '', type: 'text' }], prog: null, goals: {} };
     let wref;
+    const dk = `tpl:${p0 ? p0.id : 'new'}`, dr = draftFor(dk); if (dr && dr.d) Object.assign(f, dr.d);
     const TY = NT.TYPES;
     const read = () => {
       const w = wref; f.name = $('#nte-name', w).value;
@@ -4785,6 +4796,7 @@
         </div>`;
     };
     openModal({
+      draft: { key: dk, rec: dr, open: ['tpl', p0 ? p0.id : null], label: () => drLbl('tpl', f.name), get: () => { if (wref && $('#nte-name', wref)) read(); return f; }, reopen: () => tfEditTpl(p0, after) },
       title: `${ico('doc')} ${esc(t(p0 ? 'ntEdit' : 'ntNew'))}`, cls: 'tf-sheet', body: '<div id="nte"></div>',
       foot: `${p0 ? `<button class="btn danger" data-nte="del">${ico('trash')} ${esc(t('delete'))}</button>` : ''}<button class="btn primary" data-nte="save">${ico('check')} ${esc(t('save'))}</button>`,
       onMount: w => { wref = w; draw(); w.addEventListener('input', e => { if (e.target.id === 'nte-color') { f.color = e.target.value; $$('[data-nte-c]', w).forEach(x => x.classList.remove('on')); e.target.classList.add('on'); } }); w.addEventListener('change', e => { if (e.target.id === 'nte-color') { read(); f.color = e.target.value; draw(); return; } if (e.target.id === 'nte-seq') { read(); f.seq = e.target.checked; draw(); return; } if (e.target.matches('[data-nte="type"], [data-nte="dep"], [data-lk="grow"], #nte-pk, #nte-pa')) { read(); draw(); } }); tfLinkWire(w, b => f.fields[+b.dataset.ntl], read, draw); },
@@ -4955,7 +4967,9 @@
     if (!cur && !o.start) o.start = TF.nextStart(list, Object.fromEntries(tfData().shifts.map(x => [x.id, x])));
     // v1.52: el turno puntual también tiene medio de transporte y «después del turno» al crearlo (antes solo al editarlo)
     const tr0 = cur ? TF.entryTransport(null, cur) : null, bk0 = cur ? TF.entryReturn(null, cur) : null;
+    const dk = `once:${k}:${cur ? i : 'new'}`, dr = draftFor(dk); if (dr && dr.d && dr.d.color) o.color = dr.d.color;
     openModal({
+      draft: { key: dk, rec: dr, open: ['once', k, i, pre || null], label: () => drLbl('once', drVal('tfo-name'), k), get: () => ({ color: o.color }), reopen: () => tfOnceEditor(k, i, after, pre) },
       title: esc(t(cur ? 'tfOnceEdit' : 'tfOnceNew')), cls: 'tf-sheet',
       body: `<div class="stack" style="gap:12px"><p class="muted small" style="margin:0">${esc(t('tfOnceHint'))}</p>
         <div class="tf-form">${tfField(t('tfName'), `<input class="input" id="tfo-name" maxlength="40" value="${esc(o.name)}" placeholder="${esc(t('tfOncePh'))}">`)}${tfField(t('tfEmoji'), `<input class="input" id="tfo-emoji" maxlength="8" value="${esc(o.emoji)}">`)}
@@ -5005,8 +5019,10 @@
     const list = state.calDays[k] || [], cur = list[i], s = cur && tfShift(cur.sid); if (!s) return;
     const now = tfShiftE(cur), own = !!(cur.nm || cur.em || cur.co);
     let emo = now.emoji || '', col = tfColor(now.color);
+    const dk = `rn:${k}:${i}`, dr = draftFor(dk); if (dr && dr.d) { emo = dr.d.emo || ''; col = dr.d.col || col; }
     const emoRow = () => `<button type="button" class="tf-emo ${!emo ? 'on' : ''}" data-tfrn-e="" aria-label="${esc(t('rnNoIcon'))}" title="${esc(t('rnNoIcon'))}">${ico('x', 'xs')}</button>${[...new Set([...(emo ? [emo] : []), ...TF_EMO])].map(x => `<button type="button" class="tf-emo ${x === emo ? 'on' : ''}" data-tfrn-e="${esc(x)}">${esc(x)}</button>`).join('')}`;
     openModal({
+      draft: { key: dk, rec: dr, open: ['rn', k, i], label: () => drLbl('rn', s.name, k), get: () => ({ emo, col }), reopen: () => tfRenameEntry(k, i, after) },
       title: `${ico('edit')} ${esc(t('rnTitle2'))}`, cls: 'tf-sheet',
       body: `<div class="stack" style="gap:12px"><p class="muted small" style="margin:0">${esc(tfLong(k))}${own ? ' · ' + esc(t('rnOrig', { n: s.name })) : ''}</p>
         <div class="row" style="gap:8px"><span class="tf-rn-prev" id="tfrn-p"></span><input class="input grow" id="tfrn" maxlength="40" value="${esc(now.name)}" autocomplete="off" aria-label="${esc(t('tfName'))}"></div>
@@ -5067,7 +5083,9 @@
         <div class="row wrap" style="gap:6px">${def ? tfTplChip(def, `data-tfn-tp="${esc(def.id)}" data-def="1"`) : ''}${quick.map(p => tfTplChip(p, `data-tfn-tp="${esc(p.id)}"`)).join('')}</div>
         ${quick.length || def ? '' : `<p class="muted small" style="margin:0">${esc(t('ntpEmpty'))}</p>`}</div>`;
     };
+    const dk = `ent:${k}:${i}`;
     openModal({
+      draft: { key: dk, rec: draftFor(dk), open: ['ent', k, i], label: () => drLbl('ent', tfShiftE(cur).name, k), reopen: () => tfEditEntry(k, i, after) },
       title: `${tfTag(tfShiftE(cur), 'big')}`, cls: 'tf-sheet',
       body: `<div class="stack" style="gap:12px"><div class="row" style="justify-content:space-between;gap:8px"><p class="muted small" style="margin:0">${esc(tfLong(k))}${s.once ? ' · ' + esc(t('tfOnce')) : ''}</p><button type="button" class="chip sm" data-tfn="rename">${ico('edit', 'xs')} ${esc(t('rnBtn2'))}</button></div>
         ${s.once ? `<button type="button" class="btn sm" data-tfn="once">${ico('edit')} ${esc(t('tfOnceEditBtn'))}</button>` : `<div class="tf-form">${tfField(t('tfStart'), `<input class="input" type="time" id="tfn-start" value="${esc(tm.start || '')}">`)}${tfField(t('tfEnd'), `<input class="input" type="time" id="tfn-end" value="${esc(tm.end || '')}">`)}
@@ -5126,8 +5144,9 @@
   function tfEditTrip(k, i, kind, after) {
     const list = state.calDays[k] || [], cur = list[i], s = cur && tfShift(cur.sid); if (!s) return;
     const bk = kind === 'back', kk = bk ? 'bk' : 'go', tm = TF.entryTimes(s, cur), x = bk ? TF.entryReturn(s, cur) : TF.entryTransport(s, cur);
-    const sE = tfShiftE(cur);
+    const sE = tfShiftE(cur), dk = `trip:${k}:${i}:${kind}`;
     openModal({
+      draft: { key: dk, rec: draftFor(dk), open: ['trip', k, i, kind], label: () => drLbl('trip', sE.name, k), reopen: () => tfEditTrip(k, i, kind, after) },
       title: `${ico('route')} ${esc(t(bk ? 'bkTitle' : 'trTitle'))}`, cls: 'tf-sheet',
       body: `<div class="stack" style="gap:12px"><p class="muted small" style="margin:0">${esc(tfLong(k))} · ${esc(sE.name)}${tm.start ? ' ' + esc(tm.start + '–' + tm.end) : ''}</p>
         ${tfTrBox(tfTrStOf(x, { k: kk, depPh: bk ? tm.end || '' : '', hint: t(bk ? 'mtHintBk' : 'mtHintGo') }))}
@@ -5488,6 +5507,7 @@
     const isNew = !p, d = p ? { ...p } : { id: TF.uid(), name: '', icon: '', color: HABIT_COLORS[1], addr: '' };
     if (isNew && state.calPlaces.length >= TF_PL_MAX) { toast(t('tfPlMax', { n: TF_PL_MAX })); return; }
     const cols = ['#8e8e93', ...HABIT_COLORS];
+    const dk = `place:${p ? p.id : 'new'}`, dr = draftFor(dk); if (dr && dr.d) Object.assign(d, dr.d);
     let wref, busy = false;
     const hasLoc = () => !!String(d.addr || '').trim() || d.lat != null;
     const prev = () => { const b = $('#tfpl-prev', wref); if (b) b.innerHTML = tfPlBadge({ ...d, name: $('#tfpl-name', wref).value || '?', icon: $('#tfpl-icon', wref).value }, 'big'); };
@@ -5513,6 +5533,7 @@
       busy = false;
     };
     openModal({
+      draft: { key: dk, rec: dr, open: ['place', p ? p.id : null], label: () => drLbl('place', drVal('tfpl-name')), get: () => d, reopen: () => tfEditPlace(p, after) },
       title: esc(t(isNew ? 'tfNewPlace' : 'tfEditPlace')), cls: 'tf-sheet',
       body: `<div class="stack" style="gap:12px"><div class="row" style="gap:10px;align-items:flex-end"><span id="tfpl-prev" class="tf-pl-prev"></span>${tfField(t('tfName'), `<input class="input" id="tfpl-name" maxlength="40" value="${esc(d.name)}" placeholder="${esc(t('tfPlNamePh'))}">`)}</div>
         ${tfField(t('tfPlIcon'), `<input class="input" id="tfpl-icon" maxlength="4" value="${esc(d.icon)}" placeholder="${esc(t('tfPlIconPh'))}">`)}
@@ -5625,6 +5646,7 @@
   };
   function tfEditRoutine(r0, pre) {
     const isNew = !r0, d = r0 ? JSON.parse(JSON.stringify(r0)) : { id: TF.uid(), name: '', kind: 'day', day: [], week: {}, ...(pre || {}) };
+    const dk = `rt:${r0 ? r0.id : 'new'}`, dr = draftFor(dk); if (dr && dr.d) Object.assign(d, dr.d);
     for (let i = 0; i < 7; i++) if (!Array.isArray(d.week[i])) d.week[i] = [];
     let wref, wd = 0;
     const guard = unsavedGuard(() => { if (wref && $('#tfr-name', wref)) d.name = $('#tfr-name', wref).value; return JSON.stringify(d); });
@@ -5653,6 +5675,7 @@
       close(); tfSave(); toast(t('saved')); return true;
     };
     openModal({
+      draft: { key: dk, rec: dr, open: ['rt', r0 ? r0.id : null, pre || null], label: () => drLbl('rt', d.name), get: () => { if (wref && $('#tfr-name', wref)) d.name = $('#tfr-name', wref).value; return d; }, reopen: () => tfEditRoutine(r0, pre) },
       title: esc(t(isNew ? 'tfRtNew' : 'tfRtEdit')), cls: 'tf-sheet', body: '<div id="tfr"></div>',
       foot: `${isNew ? '' : `<button class="btn danger" data-tfr="remove">${ico('trash')} ${esc(t('delete'))}</button>`}<button class="btn primary" data-tfr="save" data-m="save">${esc(t('save'))}</button>`,
       beforeClose: w => guard.check(w),
@@ -5813,7 +5836,9 @@
   const tfTrOk = st => { if (st && st.on && (!TF_TR.includes(st.mode) || (st.more || []).some(l => !TF_TR.includes(l.mode)))) { toast(t('trNeedMode')); return false; } return true; };
   function tfEditShift(s) {
     const isNew = !s, d = s ? { ...s } : { id: TF.uid(), jobId: state.calJobs[0].id, name: '', emoji: '', color: '#4f6bed', kind: 'work', start: '09:00', end: '17:00', breakMin: 0, alarmMin: 0 };
+    const dk = `shift:${s ? s.id : 'new'}`;
     openModal({
+      draft: { key: dk, rec: draftFor(dk), open: ['shift', s ? s.id : null], label: () => drLbl('shift', drVal('tfe-name')), reopen: () => tfEditShift(s) },
       title: esc(t(isNew ? 'tfNewShift' : 'tfEditShift')), cls: 'tf-sheet',
       body: `<div class="tf-form">${tfField(t('tfName'), `<input class="input" id="tfe-name" maxlength="100" value="${esc(d.name)}">`)}${tfField(t('tfEmoji'), `<input class="input" id="tfe-emoji" maxlength="8" value="${esc(d.emoji)}">`)}
         ${tfField(t('tfColor'), `<input class="tf-swatch" type="color" id="tfe-color" value="${tfColor(d.color)}" aria-label="${esc(t('tfColor'))}">`)}
@@ -5855,7 +5880,9 @@
   // v1.39: una categoría es solo nombre y color (ya no hay paga, extras ni tarifas especiales)
   function tfEditJob(j, after) {
     const isNew = !j, d = j ? { ...j } : { id: TF.uid(), name: '', color: '#4f6bed' };
+    const dk = `job:${j ? j.id : 'new'}`;
     openModal({
+      draft: { key: dk, rec: draftFor(dk), open: ['job', j ? j.id : null], label: () => drLbl('job', drVal('tfj-name')), reopen: () => tfEditJob(j, after) },
       title: esc(t(isNew ? 'tfNewJob' : 'tfEditJob')), cls: 'tf-sheet',
       body: `<div class="tf-form">${tfField(t('tfName'), `<input class="input" id="tfj-name" maxlength="100" value="${esc(d.name)}">`)}${tfField(t('tfColor'), `<input class="tf-swatch" type="color" id="tfj-color" value="${tfColor(d.color)}" aria-label="${esc(t('tfColor'))}">`)}</div>`,
       foot: `${isNew || state.calJobs.length < 2 ? '' : `<button class="btn danger" data-tfj="del">${ico('trash')} ${esc(t('delete'))}</button>`}<button class="btn primary" data-tfj="save">${esc(t('save'))}</button>`,
@@ -6823,7 +6850,9 @@
     };
     let hw = null;
     const guard = unsavedGuard(() => { if (hw && $('#hf-name', hw)) readInputs(hw); return JSON.stringify(f); });
+    const dk = `habit:${h ? h.id : 'new'}`, dr = draftFor(dk); if (dr && dr.d) Object.assign(f, dr.d);
     openModal({
+      draft: { key: dk, rec: dr, open: ['habit', h ? h.id : null], label: () => drLbl('habit', f.name), get: () => { if (hw && $('#hf-name', hw)) readInputs(hw); return f; }, reopen: () => openHabitEditor(h) },
       title: esc(isNew ? t('newHabit') : t('editHabit')),
       body: '<div id="hf"></div>',
       foot: `<button class="btn" data-m="x">${esc(t('cancel'))}</button><button class="btn primary" data-m="save">${esc(t('save'))}</button>`,
@@ -7234,7 +7263,10 @@
     let pw = null;
     const guard = unsavedGuard(() => { if (pw && $('#pf-name', pw)) readInputs(pw); const { share, ...rest } = f; return JSON.stringify([rest, !!share]); });
     const addItem = w => { const i = $('#pf-item', w); const v = i.value.trim(); if (!v) return; readInputs(w); f.goal.items.push({ id: uid(), text: v, done: false }); draw(w); setTimeout(() => $('#pf-item', w)?.focus(), 0); };
+    // v1.73: el borrador no lleva las fotos (pesan mucho y no se editan aquí)
+    const dk = `proj:${p ? p.id : 'new'}`, dr = draftFor(dk); if (dr && dr.d) { const { photos, ...rest } = dr.d; Object.assign(f, rest); }
     openModal({
+      draft: { key: dk, rec: dr, open: ['proj', p ? p.id : null], label: () => drLbl('proj', f.name), get: () => { if (pw && $('#pf-name', pw)) readInputs(pw); const { photos, ...rest } = f; return rest; }, reopen: () => openProjectEditor(p, preset) },
       title: esc(isNew ? t('newProject') : t('editProject')),
       body: '<div id="pf"></div>',
       foot: `<button class="btn" data-m="x">${esc(t('cancel'))}</button><button class="btn primary" data-m="save">${esc(isNew ? t('create') : t('save'))}</button>`,
@@ -8296,7 +8328,7 @@
   // v1.23.3: las mejoras pequeñas (1.23.2, 1.23.3…) se juntan con su versión grande; cada parte es [versión, nº de líneas].
   // En Ajustes → Novedades se ve la versión actual entera y el historial de las anteriores.
   const SEEN_KEY = 'keepgoing.seenVersion';
-  const NEWS = [['1.73', [['1.73.0', 2]]], ['1.72', [['1.72.0', 3]]], ['1.71', [['1.71.0', 2]]], ['1.70', [['1.70.0', 2]]], ['1.69', [['1.69.0', 2]]], ['1.67', [['1.67.0', 6]]], ['1.65', [['1.65.0', 3]]], ['1.64', [['1.64.0', 3]]], ['1.63', [['1.63.0', 7], ['1.63.1', 1], ['1.63.2', 1]]], ['1.62', [['1.62.0', 2]]], ['1.61', [['1.61.0', 6]]], ['1.60', [['1.60.0', 4]]], ['1.59', [['1.59.0', 4]]], ['1.58', [['1.58.0', 6]]], ['1.57', [['1.57.0', 1]]], ['1.56', [['1.56.0', 4]]], ['1.55', [['1.55.0', 4]]], ['1.54', [['1.54.0', 4]]], ['1.53', [['1.53.0', 9]]], ['1.52', [['1.52.0', 2]]], ['1.51', [['1.51.0', 4]]], ['1.50', [['1.50.0', 4]]], ['1.49', [['1.49.0', 3]]], ['1.48', [['1.48.0', 4]]], ['1.45', [['1.45.0', 2], ['1.45.1', 1], ['1.45.2', 2]]], ['1.44', [['1.44.0', 5]]], ['1.43', [['1.43.0', 10]]], ['1.41', [['1.41.0', 6]]], ['1.40', [['1.40.0', 4]]], ['1.39', [['1.39.0', 7]]], ['1.38', [['1.38.0', 2]]], ['1.37', [['1.37.0', 4]]], ['1.36', [['1.36.0', 8]]], ['1.35', [['1.35.0', 5]]], ['1.34', [['1.34.0', 4]]], ['1.33', [['1.33.0', 4]]], ['1.31', [['1.31.0', 6]]], ['1.30', [['1.30.0', 3]]], ['1.27', [['1.27.0', 9], ['1.27.1', 1], ['1.27.2', 1]]], ['1.26', [['1.26.0', 8], ['1.26.1', 3]]], ['1.25', [['1.25.0', 11]]], ['1.24', [['1.24.0', 8]]], ['1.23', [['1.23.0', 10], ['1.23.2', 3], ['1.23.3', 3], ['1.23.4', 2], ['1.23.5', 1]]], ['1.22', [['1.22.0', 8]]], ['1.21', [['1.21.0', 5]]], ['1.20', [['1.20.0', 3]]], ['1.19', [['1.19.0', 4]]],
+  const NEWS = [['1.74', [['1.74.0', 2]]], ['1.73', [['1.73.0', 3]]], ['1.72', [['1.72.0', 3]]], ['1.71', [['1.71.0', 2]]], ['1.70', [['1.70.0', 2]]], ['1.69', [['1.69.0', 2]]], ['1.67', [['1.67.0', 6]]], ['1.65', [['1.65.0', 3]]], ['1.64', [['1.64.0', 3]]], ['1.63', [['1.63.0', 7], ['1.63.1', 1], ['1.63.2', 1]]], ['1.62', [['1.62.0', 2]]], ['1.61', [['1.61.0', 6]]], ['1.60', [['1.60.0', 4]]], ['1.59', [['1.59.0', 4]]], ['1.58', [['1.58.0', 6]]], ['1.57', [['1.57.0', 1]]], ['1.56', [['1.56.0', 4]]], ['1.55', [['1.55.0', 4]]], ['1.54', [['1.54.0', 4]]], ['1.53', [['1.53.0', 9]]], ['1.52', [['1.52.0', 2]]], ['1.51', [['1.51.0', 4]]], ['1.50', [['1.50.0', 4]]], ['1.49', [['1.49.0', 3]]], ['1.48', [['1.48.0', 4]]], ['1.45', [['1.45.0', 2], ['1.45.1', 1], ['1.45.2', 2]]], ['1.44', [['1.44.0', 5]]], ['1.43', [['1.43.0', 10]]], ['1.41', [['1.41.0', 6]]], ['1.40', [['1.40.0', 4]]], ['1.39', [['1.39.0', 7]]], ['1.38', [['1.38.0', 2]]], ['1.37', [['1.37.0', 4]]], ['1.36', [['1.36.0', 8]]], ['1.35', [['1.35.0', 5]]], ['1.34', [['1.34.0', 4]]], ['1.33', [['1.33.0', 4]]], ['1.31', [['1.31.0', 6]]], ['1.30', [['1.30.0', 3]]], ['1.27', [['1.27.0', 9], ['1.27.1', 1], ['1.27.2', 1]]], ['1.26', [['1.26.0', 8], ['1.26.1', 3]]], ['1.25', [['1.25.0', 11]]], ['1.24', [['1.24.0', 8]]], ['1.23', [['1.23.0', 10], ['1.23.2', 3], ['1.23.3', 3], ['1.23.4', 2], ['1.23.5', 1]]], ['1.22', [['1.22.0', 8]]], ['1.21', [['1.21.0', 5]]], ['1.20', [['1.20.0', 3]]], ['1.19', [['1.19.0', 4]]],
     ['1.18', [['1.18.0', 3]]], ['1.17', [['1.17.0', 1]]], ['1.16', [['1.16.0', 3]]], ['1.15', [['1.15.0', 3]]], ['1.14', [['1.14.0', 3]]], ['1.13', [['1.13.0', 3]]], ['1.12', [['1.12.0', 3]]], ['1.11', [['1.11.0', 3]]]];
   const seenVersion = v => { try { if (v) localStorage.setItem(SEEN_KEY, v); return localStorage.getItem(SEEN_KEY); } catch (e) { return VERSION; } };
   const vNum = v => String(v || '').split('.').reduce((a, x) => a * 1000 + (+x || 0), 0);
@@ -13171,7 +13203,9 @@
       </div>`;
     };
     const read = w => { f.name = $('#rf-name', w).value.trim(); };
+    const dk = `hrt:${r ? r.id : 'new'}`, dr = draftFor(dk); if (dr && dr.d) Object.assign(f, dr.d);
     openModal({
+      draft: { key: dk, rec: dr, open: ['hrt', r ? r.id : null], label: () => drLbl('hrt', f.name), get: () => { if ($('#rf-name')) f.name = $('#rf-name').value.trim(); return f; }, reopen: () => openRoutineEditor(r) },
       title: esc(t(isNew ? 'newRoutine' : 'editRoutine')), body: '<div id="rf"></div>',
       foot: `<button class="btn" data-m="x">${esc(t('cancel'))}</button><button class="btn primary" data-m="save">${esc(t('save'))}</button>`,
       onMount: w => draw(w),
@@ -13412,7 +13446,9 @@
     };
     let cw = null;
     const guard = unsavedGuard(() => { if (cw && $('#cr-name', cw)) readInputs(cw); const { open, ...rest } = f; return JSON.stringify(rest); });
+    const dk = 'create', dr = draftFor(dk); if (dr && dr.d) Object.assign(f, dr.d);
     openModal({
+      draft: { key: dk, rec: dr, open: ['create', preset], label: () => drLbl('create', f.name), get: () => { if (cw && $('#cr-name', cw)) readInputs(cw); return f; }, reopen: () => openCreator(preset) },
       title: esc(t('crCreate')), cls: 'cr-sheet',
       body: '<div id="cr"></div>',
       foot: `<button class="btn" data-m="x">${esc(t('cancel'))}</button><button class="btn primary" data-m="save">${ico('check')} ${esc(t('crCreate'))}</button>`,
@@ -16433,7 +16469,7 @@
   const whenFree = fn => { if ($('#modal-root').children.length) modalQueue.push(fn); else fn(); };
   // v1.57: si lo que estaba en cola no abre una hoja (p. ej. una celebración a pantalla completa), sigue con lo siguiente
   function runQueued() { const fn = modalQueue.shift(); if (fn) fn(); if (modalQueue.length && !$('#modal-root').children.length) setTimeout(runQueued, 280); }
-  function openModal({ title = '', body = '', foot = '', cls = '', onClick, onInput, onMount, onClose, beforeClose, dismissable = true }) {
+  function openModal({ title = '', body = '', foot = '', cls = '', onClick, onInput, onMount, onClose, beforeClose, dismissable = true, draft = null }) {
     const root = $('#modal-root');
     const wrap = document.createElement('div'); wrap.className = 'backdrop';
     const isCard = cls.includes('card-view');
@@ -16444,10 +16480,12 @@
     const onKey = e => { if (e.key === 'Escape' && dismissable && root.lastElementChild === wrap) tryClose(); };
     // v1.23: beforeClose (si lo hay) decide si se puede cerrar con la X, Cancelar, el fondo o Escape (p. ej. cambios sin guardar)
     let asking = false;
-    const tryClose = async () => { if (asking) return; if (beforeClose) { asking = true; let ok = false; try { ok = await beforeClose(wrap); } finally { asking = false; } if (!ok) return; } close(); };
+    // v1.73: con un borrador recuperado siempre hay algo sin guardar, así que se pregunta igual que con cambios
+    const tryClose = async () => { if (asking) return; const chk = wrap._drRec ? unsavedAsk : beforeClose; if (chk) { asking = true; let ok = false; try { ok = await chk(wrap); } finally { asking = false; } if (!ok) return; } close(); };
     // v1.29: al cerrar, la hoja baja y el fondo se funde (la carta vuelve a su miniatura) antes de quitarse
     const close = () => {
       if (wrap._closing) return; wrap._closing = true;
+      if (wrap._drEnd) wrap._drEnd(); // v1.73: cerrada a propósito (o guardada): fuera el borrador
       document.removeEventListener('keydown', onKey);
       const finish = () => {
         wrap.remove();
@@ -16468,6 +16506,7 @@
     });
     if (onInput) wrap.addEventListener('input', e => onInput(e, wrap));
     onMount && onMount(wrap, close);
+    if (draft && draft.key) drAttach(wrap, draft, close);
     if (isCard) cardZoom(wrap);
     return { close, el: wrap };
   }
@@ -16503,20 +16542,150 @@
       start: () => { first = snap(); },
       check: async w => {
         if (first == null || snap() === first) return true;
-        const r = await new Promise(res => {
-          let done = false;
-          openModal({
-            body: `<div class="center"><span class="tool-ico" style="margin:4px auto 12px">${ico('alert')}</span><p style="font-size:17px;font-weight:var(--fw-subtitle);margin:0">${esc(t('unsavedTitle'))}</p><p class="muted small" style="margin:6px 0 0">${esc(t('unsavedSub'))}</p></div>`,
-            foot: `<button class="btn danger-text" data-u="close">${ico('x')} ${esc(t('unsavedClose'))}</button><button class="btn primary" data-u="save">${ico('check')} ${esc(t('unsavedSave'))}</button>`,
-            onClick: (e, close) => { const b = e.target.closest('[data-u]'); if (b) { done = true; close(); res(b.dataset.u); } },
-            onClose: () => { if (!done) res(null); }
-          });
-        });
-        if (r === 'close') return true;
-        if (r === 'save') { const b = $('[data-m="save"]', w); if (b) b.click(); }
-        return false;
+        return unsavedAsk(w);
       }
     };
+  }
+  // v1.73: la pregunta de «sin guardar» sola (también la usan los borradores recuperados). true = se puede cerrar
+  async function unsavedAsk(w) {
+    const r = await new Promise(res => {
+      let done = false;
+      openModal({
+        body: `<div class="center"><span class="tool-ico" style="margin:4px auto 12px">${ico('alert')}</span><p style="font-size:17px;font-weight:var(--fw-subtitle);margin:0">${esc(t('unsavedTitle'))}</p><p class="muted small" style="margin:6px 0 0">${esc(t('unsavedSub'))}</p></div>`,
+        foot: `<button class="btn danger-text" data-u="close">${ico('x')} ${esc(t('unsavedClose'))}</button><button class="btn primary" data-u="save">${ico('check')} ${esc(t('unsavedSave'))}</button>`,
+        onClick: (e, close) => { const b = e.target.closest('[data-u]'); if (b) { done = true; close(); res(b.dataset.u); } },
+        onClose: () => { if (!done) res(null); }
+      });
+    });
+    if (r === 'close') return true;
+    if (r === 'save') { const b = $('[data-m="save"]', w) || [...$$('.sheet-foot .btn.primary', w)].pop(); if (b) b.click(); }
+    return false;
+  }
+  /* v1.73: BORRADORES. Si cierras la app o la pestaña con una ventana de edición abierta (nota, turno, rutina, hábito…), lo
+     escrito se guarda solo en este dispositivo (localStorage «keepgoing.drafts», no se sincroniza) y caduca a las 24 h.
+     Al guardar o al cerrar tú la ventana, el borrador se borra. Al volver a abrir la app sale un aviso para seguir y, si
+     abres esa misma ventana, viene rellena con una franja «Borrador sin guardar · Descartar».
+     Cada editor pasa a openModal draft = { key, label, open: [tipo, ...args], get(), rec, reopen() }:
+       key = qué se edita; open = cómo volver a abrirlo tras reiniciar (DR_OPEN); get = su estado en JS (opcional);
+       rec = el borrador recuperado (draftFor(key)); reopen = abrirlo de cero (Descartar).
+     Además se copian solos los campos de la hoja (por id o por sus data-*) y las cajas de transporte. */
+  const DRAFT_KEY = 'keepgoing.drafts', DRAFT_TTL = 24 * 3600e3;
+  const drAll = () => {
+    let o = {}; try { o = JSON.parse(localStorage.getItem(DRAFT_KEY) || '{}') || {}; } catch (e) { o = {}; }
+    const now = Date.now(); let ch = false;
+    for (const k of Object.keys(o)) if (!o[k] || !(now - o[k].at < DRAFT_TTL)) { delete o[k]; ch = true; }
+    if (ch) drWrite(o); return o;
+  };
+  const drWrite = o => { try { if (Object.keys(o).length) localStorage.setItem(DRAFT_KEY, JSON.stringify(o)); else localStorage.removeItem(DRAFT_KEY); } catch (e) { /* sin espacio */ } };
+  const draftFor = key => (key && drAll()[key]) || null;
+  const drLbl = (kind, name, k) => [t('drK_' + kind) + (name ? ': ' + String(name).trim() : ''), k ? fmtDate(k, { day: 'numeric', month: 'short' }) : ''].filter(Boolean).join(' · ');
+  const drVal = id => { const el = document.getElementById(id); return el ? el.value : ''; };
+  const draftDrop = key => { const o = drAll(); if (o[key]) { delete o[key]; drWrite(o); } };
+  const draftPut = (key, rec) => { const o = drAll(); o[key] = rec; drWrite(o); };
+  const DR_FIELDS = '.sheet-body input, .sheet-body textarea, .sheet-body select';
+  const drSig = el => el.id ? '#' + el.id : el.tagName + [...el.attributes].filter(a => a.name.startsWith('data-') && !/^data-(prev|plx|st|noonce)$/.test(a.name)).map(a => a.name + '=' + a.value).join(',') + (el.name ? ',n=' + el.name : '') + ',' + el.type;
+  const drSkip = el => /^(file|password|hidden|button|submit|search|reset)$/.test(el.type) || el.disabled && el.type !== 'checkbox';
+  // Recorre los campos de la hoja con una clave estable para cada uno
+  const drEach = (w, fn) => { const seen = {}; $$(DR_FIELDS, w).forEach(el => { if (drSkip(el)) return; const s = drSig(el), n = seen[s] = (seen[s] || 0) + 1; fn(el, n > 1 ? s + '~' + n : s); }); };
+  function drFields(w) {
+    const out = {};
+    $$('[data-tftr]', w).forEach(b => { out['tftr:' + b.dataset.tftr] = tfTrSync(b); });
+    drEach(w, (el, k) => { out[k] = el.type === 'checkbox' || el.type === 'radio' ? el.checked : el.value; if (el.dataset.tfPlsel !== undefined && el.dataset.plx) out[k + '@plx'] = el.dataset.plx; });
+    return out;
+  }
+  function drApply(w, f) {
+    if (!f) return;
+    $$('[data-tftr]', w).forEach(b => { const st = f['tftr:' + b.dataset.tftr]; if (st) tfTrDraw(b, st); });
+    const flip = [];
+    drEach(w, (el, k) => {
+      if (!(k in f)) return;
+      if (el.type === 'checkbox' || el.type === 'radio') { if (el.checked !== !!f[k]) { el.checked = !!f[k]; if (!el.closest('[data-tftr]')) flip.push(el); } return; }
+      if (el.tagName === 'SELECT') {
+        const plx = f[k + '@plx'];
+        if (plx && el.dataset.tfPlsel !== undefined) { const tmp = document.createElement('div'), same = el.querySelector('option[value="-"]') ? el.options[0].textContent : ''; tmp.innerHTML = tfPlSelHtml('', '', same, plx, el.dataset.noonce === '1'); el.innerHTML = tmp.firstElementChild.innerHTML; el.dataset.plx = plx; }
+        if ([...el.options].some(o => o.value === f[k])) { el.value = f[k]; if (el.dataset.tfPlsel !== undefined) el.dataset.prev = el.value; }
+        return;
+      }
+      if (el.value !== f[k]) el.value = f[k];
+    });
+    // Los interruptores que muestran u ocultan algo avisan a su editor (que vuelve a pintar con lo ya puesto)
+    flip.forEach(el => { if (el.isConnected) el.dispatchEvent(new Event('change', { bubbles: true })); });
+  }
+  const drAgo = at => { const m = Math.max(1, Math.round((Date.now() - at) / 60000)); return m < 60 ? t('drAgoM', { n: m }) : t('drAgoH', { n: Math.round(m / 60) }); };
+  const drLive = new Set();
+  function drAttach(wrap, dft, close) {
+    const snap = () => { try { return JSON.stringify({ d: dft.get ? dft.get() : null, f: drFields(wrap) }); } catch (e) { return null; } };
+    const rec = dft.rec;
+    if (rec) {
+      drApply(wrap, rec.f);
+      const band = document.createElement('div'); band.className = 'draft-band';
+      band.innerHTML = `${ico('doc', 'xs')}<span class="grow">${esc(t('drBand', { t: drAgo(rec.at) }))}</span><button type="button" class="chip sm" data-draft-drop>${ico('trash', 'xs')} ${esc(t('drDiscard'))}</button>`;
+      const sh = $('.sheet', wrap), body = $('.sheet-body', wrap); if (sh && body) sh.insertBefore(band, body);
+      band.addEventListener('click', e => { if (!e.target.closest('[data-draft-drop]')) return; draftDrop(dft.key); wrap._drRec = false; close(); sfx('tap'); toast(t('drDropped')); if (dft.reopen) setTimeout(dft.reopen, 260); });
+      wrap._drRec = true;
+    }
+    const base = snap(); let last = base, tm = null;
+    const label = () => { try { return String(typeof dft.label === 'function' ? dft.label() : dft.label || '').slice(0, 80); } catch (e) { return ''; } };
+    const flush = () => {
+      clearTimeout(tm); tm = null;
+      if (wrap._closing || !wrap.isConnected) return;
+      const s = snap(); if (s == null || s === last) return; last = s;
+      if (s === base && !rec) { draftDrop(dft.key); return; }
+      const o = JSON.parse(s); draftPut(dft.key, { l: label(), o: dft.open || null, d: o.d, f: o.f, at: Date.now() });
+    };
+    const later = () => { clearTimeout(tm); tm = setTimeout(flush, 600); };
+    ['input', 'change', 'click'].forEach(ev => wrap.addEventListener(ev, later));
+    drLive.add(flush);
+    wrap._drEnd = () => { clearTimeout(tm); drLive.delete(flush); draftDrop(dft.key); };
+  }
+  // Al irse de la app (cerrar, cambiar de app, recargar) se guarda al momento lo que haya abierto
+  const drFlushAll = () => drLive.forEach(fn => { try { fn(); } catch (e) { /* nada */ } });
+  document.addEventListener('visibilitychange', () => { if (document.hidden) drFlushAll(); });
+  window.addEventListener('pagehide', drFlushAll);
+  // Cómo volver a abrir cada ventana tras reiniciar la app (los «después» se cambian por pintar de nuevo)
+  const DR_OPEN = {
+    gap: (k, i, pre) => tfGapNote(k, i, pre, () => render()),
+    ntp: (k, i, tp, pre) => tfTplNote(k, i, tp, pre, () => render()),
+    once: (k, i, pre) => tfOnceEditor(k, i, () => render(), pre),
+    ent: (k, i) => tfEditEntry(k, i, () => render()),
+    trip: (k, i, kind) => tfEditTrip(k, i, kind, () => render()),
+    rn: (k, i) => tfRenameEntry(k, i, () => render()),
+    shift: id => tfEditShift(id ? tfShift(id) : null),
+    job: id => tfEditJob(id ? state.calJobs.find(x => x.id === id) : null, () => render()),
+    place: id => tfEditPlace(id ? tfPlace(id) : null, () => render()),
+    rt: (id, pre) => tfEditRoutine(id ? state.calRoutines.find(x => x.id === id) : null, pre),
+    list: id => tfEditList(id ? tfList(id) : null),
+    tpl: id => tfEditTpl(id ? tfTpl(id) : null),
+    habit: id => { const h = id ? getHabit(id) : null; if (!id || h) openHabitEditor(h); },
+    proj: id => { const p = id ? state.projects.find(x => x.id === id) : null; if (!id || p) openProjectEditor(p); },
+    create: pre => openCreator(pre || {}),
+    hrt: id => openRoutineEditor(id ? (state.routines || []).find(x => x.id === id) : null),
+    gyrt: id => gyRoutineEditor(id ? state.gymRoutines.find(x => x.id === id) : null)
+  };
+  function draftOpen(key) {
+    const r = draftFor(key); if (!r || !r.o || !DR_OPEN[r.o[0]]) { draftDrop(key); toast(t('drGone')); return; }
+    // Si lo que se editaba ya no existe (p. ej. se borró en otro dispositivo), la ventana no se abre: fuera el borrador
+    const n0 = $('#modal-root').children.length; let ok = false;
+    try { DR_OPEN[r.o[0]](...r.o.slice(1)); ok = $('#modal-root').children.length > n0; } catch (e) { ok = false; }
+    if (!ok) { draftDrop(key); toast(t('drGone')); }
+  }
+  // Al abrir la app: aviso con «Seguir editando» (uno) o la lista de borradores (varios)
+  function draftNotice() {
+    const all = Object.entries(drAll()).filter(([, r]) => r.o && DR_OPEN[r.o[0]]).sort((a, b) => b[1].at - a[1].at);
+    if (!all.length) return;
+    if (all.length === 1) { const [k, r] = all[0]; actionToast(t('drOne', { x: r.l || t('drUntitled') }), t('drContinue'), () => draftOpen(k), 10000); return; }
+    actionToast(t('drMany', { n: all.length }), t('drSee'), openDrafts, 10000);
+  }
+  function openDrafts() {
+    const rows = () => Object.entries(drAll()).filter(([, r]) => r.o && DR_OPEN[r.o[0]]).sort((a, b) => b[1].at - a[1].at)
+      .map(([k, r]) => `<div class="draft-row"><span class="grow"><b>${esc(r.l || t('drUntitled'))}</b><br><span class="muted small">${esc(t('drSaved', { t: drAgo(r.at), h: Math.max(1, Math.ceil((DRAFT_TTL - (Date.now() - r.at)) / 3600e3)) }))}</span></span><button type="button" class="icon-btn sm danger-text" data-dr-del="${esc(k)}" aria-label="${esc(t('drDiscard'))}">${ico('trash')}</button><button type="button" class="btn sm primary" data-dr-go="${esc(k)}">${esc(t('drContinue'))}</button></div>`).join('') || `<p class="muted" style="margin:0">${esc(t('drNone'))}</p>`;
+    openModal({
+      title: `${ico('doc')} ${esc(t('drTitle'))}`, body: `<p class="muted small" style="margin:0 0 10px">${esc(t('drHint'))}</p><div class="stack" id="dr-list" style="gap:8px">${rows()}</div>`,
+      onClick: (e, close, w) => {
+        const d = e.target.closest('[data-dr-del]'); if (d) { draftDrop(d.dataset.drDel); sfx('tap'); $('#dr-list', w).innerHTML = rows(); return; }
+        const g = e.target.closest('[data-dr-go]'); if (g) { const k = g.dataset.drGo; close(); setTimeout(() => draftOpen(k), 260); }
+      }
+    });
   }
   function confirmDialog(msg) {
     return new Promise(res => {
@@ -17099,7 +17268,7 @@
     else if (isMulti(h) || !cnt(h, k)) setCount(h, k, cnt(h, k) + 1);
     render(); vibrate(20); toast(t('shortcutDone', { name: h.name }));
   })();
-  setTimeout(() => { if (state.onboarded) { maybeWhatsNew(); offerShields(); maybeWeeklyReview(); processJoin(); checkRetos(); } }, 1200);
+  setTimeout(() => { if (state.onboarded) { maybeWhatsNew(); offerShields(); maybeWeeklyReview(); processJoin(); checkRetos(); setTimeout(draftNotice, 900); } }, 1200);
   // Solo para pruebas en local
   if (location.hostname === 'localhost' || location.hostname === '127.0.0.1') window.__kg = { mergeStates, stampChanges };
 })();

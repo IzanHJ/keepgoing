@@ -3277,3 +3277,7 @@ body.tf-holding .tf-tl-body { touch-action: none; }
 #sr-prev { width: 100%; max-width: 420px; border-radius: 18px; box-shadow: var(--sh-out); transition: opacity .2s; }
 #sr-prev.busy { opacity: .45; }
 #sr-prev:not([src]) { visibility: hidden; }
+/* v1.73: borradores (franja en la hoja recuperada y lista de borradores) */
+.draft-band { display: flex; align-items: center; gap: 8px; margin: -4px 0 14px; padding: 8px 8px 8px 12px; border-radius: 14px; background: color-mix(in srgb, var(--accent) 16%, transparent); color: var(--fg); font-size: 13px; font-weight: 600; }
+.draft-band .chip { flex: none; }
+.draft-row { display: flex; align-items: center; gap: 8px; padding: 10px 12px; border-radius: 14px; background: var(--surface-3); }

@@ -179,7 +179,7 @@
     return out;
   }
   const budgetFirst = budget => ((budget && budget.versions) || []).reduce((a, v) => (!a || v.from < a ? v.from : a), '');
-  /* v1.73: sobresueldo. Cada importe puede llevar su sueldo de referencia (salaryCents): si un mes todos los ingresos
+  /* v1.74: sobresueldo. Cada importe puede llevar su sueldo de referencia (salaryCents): si un mes todos los ingresos
      (menos los traspasos entre tus cuentas) pasan de ese sueldo, lo de más se suma al presupuesto de ese mes.
      Cobrar menos no lo baja (decisión de Izan, 2026-12-03). */
   // Fila por mes desde fromYm hasta toYm: presupuesto (base + sobresueldo), gastado, diferencia (+ sobra, − te pasas) y acumulada
